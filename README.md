@@ -2,6 +2,8 @@
 
 Dashboard executivo de rotatividade de colaboradores (People Analytics), feito com HTML, CSS e JavaScript puros e publicado como site estático.
 
+**[Abrir o dashboard publicado](https://aestevaomoraes.github.io/employee-attrition-dashboard/)** · [Competição no Kaggle (S6E12)](https://www.kaggle.com/competitions/playground-series-s6e12)
+
 ### [Employee Attrition Dashboard — People Analytics & Harness Engineering](https://github.com/aestevaomoraes/employee-attrition-dashboard)
 
 **Python · JavaScript · HTML/CSS · GitHub Actions · GitHub Pages · Harness Engineering**
@@ -59,7 +61,7 @@ O projeto foi desenvolvido com um agente de código, dentro de regras escritas e
 
 - Repete as regras do hook em todos os arquivos versionados.
 - Procura dado bruto em todo o histórico, não só na versão atual.
-- Confere a sintaxe dos scripts e limita o JSON publicado a 1 MB.
+- Confere a sintaxe dos scripts, o conteúdo do JSON publicado (dimensões, total de registros e taxa geral) e o limite de 1 MB.
 - Publica `docs/` no GitHub Pages somente se a validação passar, em push na `main`.
 
 O CI roda depois do push: ele impede a publicação do site, mas não desfaz um envio ao repositório. A primeira barreira contra dado bruto é o hook local.

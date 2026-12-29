@@ -26,6 +26,9 @@ jobs:
           python3 -c 'import ast, pathlib; [ast.parse(p.read_text(encoding="utf-8"), str(p)) for p in pathlib.Path("scripts").glob("*.py")]'
           node --check docs/app.js
 
+      - name: Conteúdo do JSON publicado
+        run: python3 scripts/check_summary.py
+
       - name: JSON publicado abaixo de 1 MB
         run: test "$(wc -c < docs/data/summary.json)" -lt 1000000
 

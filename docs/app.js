@@ -7,6 +7,7 @@ const int = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const compact = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
 const one = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct = (x) => (x === null ? "–" : `${one.format(x * 100)}%`);
+const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const money = (x) => (x === null ? "–" : int.format(x));
 const pp = (x) => (x === null ? "–" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${one.format(Math.abs(x) * 100)} p.p.`);
 
@@ -303,8 +304,9 @@ function renderCharts() {
     $(`note-${id}`).textContent = notes.join(" ");
   }
   $("chart-tables").replaceChildren(...CHART_IDS.map((id) =>
-    table(filterById(id).label, ["Opção", "n", "Taxa de saída"],
-      all[id].map((p) => [p.label, int.format(p.n), pct(p.rate)]))));
+    table(filterById(id).label, ["Opção", "n", "Taxa de saída", "Alerta"],
+      all[id].map((p) => [p.label, int.format(p.n), pct(p.rate),
+        !p.n ? "Sem registros" : p.warn.length ? "⚠ Amostra pequena" : "–"]))));
 }
 
 /* ---------- Simulador ---------- */
@@ -369,7 +371,7 @@ function renderCompare() {
 
 function reading(now) {
   const scope = describe(selected);
-  if (!now.n) return [`Recorte: ${scope}.`, "Não há registros com essa combinação. Ajuste ou limpe os filtros."];
+  if (!now.n) return [`Recorte: ${scope}.`, "Não há registros com essa combinação (n = 0). Ajuste ou limpe os filtros."];
   const lines = [`Recorte: ${scope}. São ${int.format(now.n)} registros (${pct(now.n / overall.n)} da base).`];
 
   const gap = now.rate - overall.rate;
@@ -416,7 +418,8 @@ function summaryText() {
   if (now.n) {
     lines.push(`Cenário “e se?”: reduzir a taxa de saída em ${Math.round(s.reduction * 100)}% evitaria cerca de ` +
       `${int.format(s.avoided)} saídas e ${int.format(s.saved)} em custo (unidades da base), ` +
-      `com reposição a ${Math.round(s.costPct * 100)}% do salário anual.`);
+      `com reposição a ${decimal.format(s.costPct * 100)}% do salário anual. ` +
+      "A estimativa pressupõe que as saídas evitadas têm o mesmo custo médio das saídas observadas no recorte.");
   }
   lines.push(...warnings(selected, now).map((w) => `Atenção: ${w}`), "", DISCLAIMER);
   return lines.join("\n");
