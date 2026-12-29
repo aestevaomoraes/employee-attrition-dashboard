@@ -2,6 +2,12 @@
 
 Dashboard executivo de rotatividade de colaboradores (People Analytics), feito com HTML, CSS e JavaScript puros e publicado como site estático.
 
+### [Employee Attrition Dashboard — People Analytics & Harness Engineering](https://github.com/aestevaomoraes/employee-attrition-dashboard)
+
+**Python · JavaScript · HTML/CSS · GitHub Actions · GitHub Pages · Harness Engineering**
+
+Executive **dark command center** dashboard (with manual dark/light mode saved in `localStorage`) analyzing **699,689 synthetic employee records** from Kaggle Playground Series S6E12 (Predicting Employee Attrition). Compacts the raw dataset into a **307 KB** aggregated JSON cube (`10,200` filter combinations) with zero `NaN`/`Infinity` values and strict non-causal, small-sample (`n < 500` / `< 2%`) guardrails. Built with layered **Harness Engineering** practices: `AGENTS.md` / `CLAUDE.md` + People Analytics `SKILL.md`, a deterministic `scripts/pre-commit` hook via `core.hooksPath` blocking raw data files and non-finite JSON tokens, and a GitHub Actions CI/CD workflow that audits the full git history before deploying to [GitHub Pages](https://aestevaomoraes.github.io/employee-attrition-dashboard/). Includes a **What-if turnover cost simulator**, a **side-by-side group comparator**, and a dynamic **"Leitura do recorte"** executive summary with one-click copy.
+
 ## Objetivo e contexto
 
 Transformar a base do desafio **Kaggle Playground Series S6E12 (Predicting Employee Attrition)** em uma leitura que um gestor consiga explorar: onde a saída é maior, quanto ela custa e como dois grupos se comparam.
