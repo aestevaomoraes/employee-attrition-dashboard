@@ -1,0 +1,15 @@
+# Dados brutos: nada de data/raw/, nem CSV ou pacotes em outras pastas.
+data/raw/*
+!data/raw/.gitkeep
+*.csv
+*.csv.gz
+*.zip
+*.7z
+*.parquet
+
+# Referências visuais ficam só na máquina local.
+design/
+
+.env
+__pycache__/
+.DS_Store

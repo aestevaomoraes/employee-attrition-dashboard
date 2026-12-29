@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Bloqueia dados brutos e JSON inválido.
+#   pre-commit         verifica o que está em stage (uso como hook)
+#   pre-commit --all   verifica todos os arquivos versionados (uso no CI)
+#   pre-commit --history  procura dado bruto em todos os commits até HEAD (uso no CI)
+# Ativação após clonar: git config core.hooksPath scripts
+
+set -u -o pipefail
+
+# Em Windows, "python3" pode ser só o atalho da Microsoft Store: testa se executa.
+PYTHON=""
+for candidate in python3 python py; do
+  if "$candidate" -c "" >/dev/null 2>&1; then
+    PYTHON="$candidate"
+    break
+  fi
+done
+
+# JSON estrito: o Python aceita NaN, Infinity e números que estouram (1e999);
+# no navegador eles falham ou viram Infinity.
+JSON_CHECK='
+import json, math, sys
+def reject(token):
+    sys.exit("valor não permitido no navegador: " + token[:40])
+def finite(cast):
+    def parse(token):
+        if not math.isfinite(float(token)):
+            reject(token)
+        return cast(token)
+    return parse
+sys.stderr.reconfigure(encoding="utf-8")
+json.loads(sys.stdin.buffer.read().decode("utf-8"),
+           parse_constant=reject, parse_float=finite(float), parse_int=finite(int))
+'
+
+shopt -s nocasematch
+
+is_raw() {
+  [[ "$1" == data/raw/* && "$1" != data/raw/.gitkeep ]] ||
+    [[ "$1" == *.csv || "$1" == *.csv.gz || "$1" == *.zip || "$1" == *.7z || "$1" == *.parquet ]]
+}
+
+list=$(mktemp) || exit 1
+trap 'rm -f "$list"' EXIT
+
+if [[ "${1:-}" == "--history" ]]; then
+  # Um clone raso esconderia os commits antigos: melhor falhar do que aprovar.
+  if [[ "$(git rev-parse --is-shallow-repository)" != "false" ]]; then
+    echo "pre-commit: BLOQUEADO - histórico incompleto (use fetch-depth: 0)." >&2
+    exit 1
+  fi
+  # Todo arquivo adicionado ou alterado em qualquer commit, inclusive em merges.
+  git rev-list HEAD |
+    git diff-tree --stdin --root -r -m --no-renames --no-commit-id --name-only --diff-filter=AMT -z |
+    sort -zu >"$list"
+elif [[ "${1:-}" == "--all" ]]; then
+  git ls-files -z >"$list"
+else
+  # Adicionados, copiados, modificados ou renomeados (remoções são livres).
+  git diff --cached --name-only --diff-filter=ACMRT -z >"$list"
+fi
+if [[ $? -ne 0 ]]; then
+  echo "pre-commit: BLOQUEADO - não foi possível listar os arquivos." >&2
+  exit 1
+fi
+
+status=0
+
+block() {
+  echo "pre-commit: BLOQUEADO - $1: $2" >&2
+  status=1
+}
+
+while IFS= read -r -d '' file; do
+  if is_raw "$file"; then
+    if [[ "${1:-}" == "--history" ]]; then
+      block "dado bruto no histórico" "$file"
+      echo "  Apagar o arquivo não basta: o histórico precisa ser reescrito." >&2
+    else
+      block "dado bruto" "$file"
+      echo "  Retire com: git rm --cached -- \"$file\"" >&2
+    fi
+  elif [[ "${1:-}" == "--history" ]]; then
+    continue
+  elif [[ "$file" == *.json ]]; then
+    if [[ -z "$PYTHON" ]]; then
+      block "Python não encontrado para validar" "$file"
+    # Valida o conteúdo do índice, não o do disco.
+    elif ! error=$(git show ":$file" | "$PYTHON" -I -c "$JSON_CHECK" 2>&1 >/dev/null); then
+      block "JSON inválido" "$file"
+      echo "  ${error##*$'\n'}" >&2
+    fi
+  fi
+done <"$list"
+
+exit $status

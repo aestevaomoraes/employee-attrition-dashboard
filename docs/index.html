@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attrition Command Center | People Analytics</title>
+  <meta name="description" content="Dashboard de rotatividade de colaboradores sobre a base sintética Kaggle Playground Series S6E12.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%233987e5' stroke-width='6'/%3E%3C/svg%3E">
+  <script>
+    // Antes do CSS, para não piscar o tema errado. O padrão é sempre o escuro.
+    try { if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Pular para o conteúdo</a>
+
+  <header class="topbar">
+    <button type="button" class="icon-btn" id="menu-btn" aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menu">☰</button>
+    <strong>Attrition Command Center</strong>
+  </header>
+  <div class="backdrop" id="backdrop" hidden></div>
+
+  <nav class="sidebar" id="sidebar" aria-label="Seções">
+    <div class="brand" aria-hidden="true">AC</div>
+    <a href="#overview"><span aria-hidden="true">◎</span>Visão geral</a>
+    <a href="#charts"><span aria-hidden="true">▥</span>Gráficos</a>
+    <a href="#simulator"><span aria-hidden="true">⚙</span>E se?</a>
+    <a href="#compare"><span aria-hidden="true">⇄</span>Comparar</a>
+    <a href="#reading"><span aria-hidden="true">✎</span>Leitura</a>
+    <button type="button" id="theme-btn" class="theme-btn"></button>
+  </nav>
+
+  <main id="main">
+    <div class="page-head">
+      <div>
+        <h1>Rotatividade de colaboradores</h1>
+        <p class="muted">People Analytics · base sintética · associações, não causas</p>
+      </div>
+      <p class="sample" aria-live="polite">Recorte atual <strong id="sample-n">n = …</strong></p>
+    </div>
+
+    <p id="load-error" class="card error" role="alert" hidden></p>
+
+    <div id="app" hidden>
+      <section class="card filters" aria-label="Filtros">
+        <div id="filters" class="filter-grid"></div>
+        <button type="button" id="clear-btn" class="btn">Limpar filtros</button>
+      </section>
+
+      <p id="alert" class="alert" role="status" hidden></p>
+
+      <section id="overview" class="kpis" aria-label="Indicadores do recorte">
+        <article class="card gauge" id="g-retention"></article>
+        <article class="card gauge" id="g-attrition"></article>
+        <article class="card gauge" id="g-coverage"></article>
+        <article class="card stat" id="s-salary"></article>
+      </section>
+
+      <section id="charts" class="charts" aria-label="Gráficos">
+        <article class="card wide">
+          <h2>Taxa de saída por tempo de empresa</h2>
+          <p class="muted small" id="note-tenure"></p>
+          <div class="chart" id="c-tenure"></div>
+        </article>
+        <article class="card">
+          <h2>Por hora extra semanal</h2>
+          <p class="muted small" id="note-overtime"></p>
+          <div class="chart" id="c-overtime"></div>
+        </article>
+        <article class="card">
+          <h2>Por modo de trabalho</h2>
+          <p class="muted small" id="note-work_mode"></p>
+          <div class="chart" id="c-work_mode"></div>
+        </article>
+        <article class="card">
+          <h2>Por avaliação de desempenho</h2>
+          <p class="muted small" id="note-performance"></p>
+          <div class="chart" id="c-performance"></div>
+        </article>
+        <details class="card wide">
+          <summary>Ver os dados dos gráficos em tabela</summary>
+          <div class="table-scroll" id="chart-tables"></div>
+        </details>
+      </section>
+
+      <div class="pair">
+        <section id="simulator" class="card" aria-labelledby="sim-title">
+          <h2 id="sim-title">Simulador de custo de turnover: e se?</h2>
+          <label class="field" for="sim-reduction">Redução relativa na taxa de saída
+            <output id="sim-reduction-out" for="sim-reduction"></output>
+          </label>
+          <input type="range" id="sim-reduction" min="0" max="50" step="1" value="10">
+          <label class="field" for="sim-cost">Custo de reposição (% do salário anual)</label>
+          <div class="range-number">
+            <input type="range" id="sim-cost" min="0" max="200" step="5" value="100">
+            <input type="number" id="sim-cost-number" min="0" max="200" step="5" value="100" aria-label="Custo de reposição em porcentagem">
+          </div>
+          <div class="results" id="sim-results" aria-live="polite"></div>
+          <p class="muted small">Estimativa em unidades da base (a moeda não é informada). Salário anual = salário mensal × 12, somado sobre quem saiu. A base não informa o período das saídas.</p>
+        </section>
+
+        <section id="reading" class="card" aria-labelledby="read-title">
+          <h2 id="read-title">Leitura do recorte</h2>
+          <div id="reading-text"></div>
+          <button type="button" id="copy-btn" class="btn primary">Copiar resumo executivo</button>
+          <span id="copy-status" class="muted small" role="status"></span>
+          <textarea id="copy-fallback" readonly rows="8" hidden aria-label="Resumo executivo para copiar"></textarea>
+        </section>
+      </div>
+
+      <section id="compare" class="card" aria-labelledby="cmp-title">
+        <h2 id="cmp-title">Comparador lado a lado</h2>
+        <p class="muted small">Cada grupo parte dos filtros atuais. A condição do grupo substitui o filtro da mesma dimensão.</p>
+        <div class="compare-selects">
+          <label class="field key-a" for="cmp-a">Grupo A<select id="cmp-a"></select></label>
+          <label class="field key-b" for="cmp-b">Grupo B<select id="cmp-b"></select></label>
+        </div>
+        <div class="table-scroll" id="cmp-table"></div>
+        <p id="cmp-alert" class="alert" role="status" hidden></p>
+      </section>
+    </div>
+
+    <footer class="muted small">
+      Fonte: Kaggle Playground Series S6E12, base sintética <code>train.csv</code>, 699.689 registros.
+      Os resultados mostram associações, não relações de causa e efeito.
+    </footer>
+  </main>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <noscript><p class="card error">Este dashboard precisa de JavaScript.</p></noscript>
+</body>
+</html>
